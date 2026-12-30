@@ -19,7 +19,7 @@ function makeStudy(A) {
   const fsrs = async () => { if (!F) { await lib(CDN + 'ts-fsrs@5.4.2/dist/index.umd.js'); F = FSRS.fsrs({ request_retention: .9, enable_fuzz: true, enable_short_term: true }); } return F; };
   const cards = () => [...S().cards].filter(([, c]) => !c.del && S().lessons.get(c.l) && !S().lessons.get(c.l).del).map(([id, c]) => ({ id, ...c })), cardsOf = l => cards().filter(c => c.l === l).sort((a, b) => (a.made || 0) - (b.made || 0));
   const dueAt = c => { const s = S().srs.get(c.id); return s ? s.due : 0; }, isDue = c => dueAt(c) <= Date.now(), due = l => (l ? cardsOf(l) : cards()).filter(isDue);
-  const badge = () => { const n = S() ? due().length : 0, b = $('bStudy'); b.dataset.n = n > 99 ? '99+' : n || ''; };
+  const badge = () => { const n = S() ? due().length + (A.cases ? A.cases.due() : 0) : 0, b = $('bStudy'); b.dataset.n = n > 99 ? '99+' : n || ''; };
   const when = c => { const d = dueAt(c); if (!d) return 'mới'; const n = Math.ceil((d - Date.now()) / DAY); return n <= 0 ? 'đến hạn' : n === 1 ? 'mai' : `${n} ngày nữa`; };
   const face = c => plainOf(c.t === 'cloze' ? String(c.q).replace(/<mark class="cz">[\s\S]*?<\/mark>/g, '…') : c.q);
   // ---- soạn câu hỏi
@@ -63,13 +63,14 @@ function makeStudy(A) {
   function draw() {
     if (!on || !S()) return; if (run) { A.guard(card)(); return; }
     const C = cards(), D = C.filter(isDue).filter(c => lvF == null || c.v === lvF), out = [], ls = [...S().lessons].filter(([, l]) => !l.del).map(([id, l]) => ({ id, ...l, C: cardsOf(id) })).filter(l => l.C.length);
-    if (!C.length) { box.replaceChildren(el('div', { className: 'sw2' }, el('h2', { textContent: 'Chưa có câu hỏi nào' }), el('p', { textContent: 'Mở một bài, vào thẻ Câu hỏi rồi bấm Tạo từ bài. Câu hỏi sẽ được hỏi lại vào ngày bạn sắp quên.' }), ...LV.map(([t, d], i) => el('p', { className: 'rw2' }, el('i', { className: 'lv v' + i }), el('b', { textContent: t + ': ' }), Object.values(QT).filter(q => q.v === i).map(q => q.t.toLowerCase()).join(', ') + '. ' + d + '.')))); return; }
+    const kc = A.cases.khoiOn(), ca = kc ? [kc] : [];
+    if (!C.length) { box.replaceChildren(el('div', { className: 'sw2' }, el('h2', { textContent: 'Chưa có câu hỏi nào' }), el('p', { textContent: 'Mở một bài, vào thẻ Câu hỏi rồi bấm Tạo từ bài. Câu hỏi sẽ được hỏi lại vào ngày bạn sắp quên.' }), ...LV.map(([t, d], i) => el('p', { className: 'rw2' }, el('i', { className: 'lv v' + i }), el('b', { textContent: t + ': ' }), Object.values(QT).filter(q => q.v === i).map(q => q.t.toLowerCase()).join(', ') + '. ' + d + '.')), ...ca)); return; }
     out.push(el('h2', { textContent: D.length ? `${D.length} câu đến hạn` : 'Hôm nay đã ôn hết' }), el('div', { className: 'chips' }, el('button', { className: lvF == null ? 'on' : '', textContent: 'Mọi cấp', onclick: () => { lvF = null; draw(); } }), ...LV.map(([t], i) => el('button', { className: lvF === i ? 'on' : '', textContent: t, onclick: () => { lvF = i; draw(); } }))));
     if (D.length) out.push(el('button', { className: 'bigb', textContent: D.length > 20 ? 'Ôn 20 câu đầu' : 'Bắt đầu ôn', onclick: () => start(D) }));
     // tỷ lệ nhớ lại 30 ngày theo cấp
     const R = LV.map(() => [0, 0]); C.forEach(c => ((S().srs.get(c.id) || {}).log || []).forEach(([t, r, was]) => { if (was && t > Date.now() - 30 * DAY) { R[c.v][1]++; if (r > 1) R[c.v][0]++; } }));
     if (R.some(r => r[1])) out.push(el('h3', { textContent: 'Nhớ lại được trong 30 ngày qua' }), ...R.map(([a, b], i) => el('div', { className: 'bar' }, el('span', { textContent: LV[i][0] }), el('div', {}, el('i', { className: 'v' + i, style: `width:${b ? a / b * 100 : 0}%` })), el('span', { textContent: b ? `${a}/${b}` : 'chưa có' }))));
-    out.push(el('h3', { textContent: 'Theo bài' }), ...ls.map(l => { const d = l.C.filter(isDue); return el('div', { className: 'les' }, el('div', {}, el('b', { textContent: l.title }), cover(l.C)), el('button', { textContent: d.length ? `Ôn ${d.length}` : 'Đã ôn', disabled: !d.length, onclick: () => start(d) })); }));
+    out.push(el('h3', { textContent: 'Theo bài' }), ...ls.map(l => { const d = l.C.filter(isDue); return el('div', { className: 'les' }, el('div', {}, el('b', { textContent: l.title }), cover(l.C)), el('button', { textContent: d.length ? `Ôn ${d.length}` : 'Đã ôn', disabled: !d.length, onclick: () => start(d) })); }), ...ca);
     box.replaceChildren(el('div', { className: 'sw2' }, ...out)); box.scrollTop = 0;
   }
   async function card() {

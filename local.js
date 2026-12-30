@@ -36,7 +36,7 @@ const db = {
     onSnapshot(cb) { const s = { c, cb }; subs.push(s); setTimeout(() => fire(s, [...all].filter(([p]) => colOf(p) === c).map(([p, v]) => ({ p, v, type: 'added' }))), 0); return () => subs.splice(subs.indexOf(s), 1); } }; return q; }
 };
 const load = () => tx(['docs'], 'readonly', t => { const s = t.objectStore('docs'), out = { result: null }, k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { k.result.forEach((p, i) => all.set(p, v.result[i])); }; return out; });
-const assets = { upload: async b => { const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), d = await b.arrayBuffer(); await tx(['assets'], 'readwrite', t => { t.objectStore('assets').put({ d, t: b.type || 'image/png' }, id); }); memo('w', Date.now()); return { id, url: '/_blob/' + id }; } };
+const assets = { upload: async b => { const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), d = await b.arrayBuffer(); await tx(['assets'], 'readwrite', t => { t.objectStore('assets').put({ d, t: b.type || 'image/png' }, id); }); memo('w', Date.now()); return { id, url: '/_blob/' + id }; }, delete: id => tx(['assets'], 'readwrite', t => { t.objectStore('assets').delete(id); }) };
 
 // ---------- hộp thoại riêng của lớp này
 let box; const ask = (title, body, acts, must) => new Promise(done => {
@@ -56,21 +56,21 @@ const HOW = 'Trong bảng hiện ra, chọn Lưu vào Tệp, chọn thư mục, 
 const downloads = { save: async ({ filename, data }) => { const f = new File([data], filename, { type: data.type || 'application/octet-stream' }), r = await ask('File đã sẵn sàng', [filename, HOW], [['Chọn chỗ lưu', () => share(f), 1], ['Hủy', null]]); if (!r) throw { code: 'declined' }; return { status: 'saved' }; } };
 
 // ---------- bản sao
-const COLS = ['lessons', 'parts', 'hist', 'conflicts', 'links', 'notes', 'cards', 'srs'], zipLib = () => lib(CDN + 'jszip@3.10.1/dist/jszip.min.js'), live = () => [...all].filter(([p, v]) => p.startsWith('lessons/') && !v.del).length;
+const COLS = ['lessons', 'parts', 'hist', 'conflicts', 'links', 'notes', 'cards', 'srs', 'cases', 'mau', 'cai'], zipLib = () => lib(CDN + 'jszip@3.10.1/dist/jszip.min.js'), live = () => [...all].filter(([p, v]) => p.startsWith('lessons/') && !v.del).length, liveC = () => [...all].filter(([p, v]) => p.startsWith('cases/') && !v.xoa).length;
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
 async function pack() {
-  if (window.__sbh) { __sbh.collect(); const S = __sbh.app.S; for (let k = 0; k < 40 && S && (S.pend.size || S.out.size || S.busy); k++) { S.flush(); await new Promise(r => setTimeout(r, 100)); } if (S && (S.pend.size || S.out.size)) throw new Error('Còn chữ chưa lưu xong trong app. Hãy đợi vài giây rồi thử lại.'); }
+  if (window.__sbh) { __sbh.collect(); const S = __sbh.app.S; if (__sbh.cases.flush) await __sbh.cases.flush(); if (__sbh.cases.pend) throw new Error('Còn bệnh án chưa lưu xong. Hãy đợi vài giây rồi thử lại.'); for (let k = 0; k < 40 && S && (S.pend.size || S.out.size || S.busy); k++) { S.flush(); await new Promise(r => setTimeout(r, 100)); } if (S && (S.pend.size || S.out.size)) throw new Error('Còn chữ chưa lưu xong trong app. Hãy đợi vài giây rồi thử lại.'); }
   const t = Date.now(); await zipLib(); const z = new JSZip(), A = {}; let keys, vals;
   await tx(['assets'], 'readonly', x => { const s = x.objectStore('assets'), k = s.getAllKeys(), v = s.getAll(); v.onsuccess = () => { keys = k.result; vals = v.result; }; });
   keys.forEach((k, i) => { const f = 'hinh/' + k + '.' + (EXT[vals[i].t] || 'bin'); A[k] = { f, t: vals[i].t, n: vals[i].d.byteLength }; z.file(f, vals[i].d, { compression: 'STORE' }); });
   z.file('du-lieu.json', JSON.stringify({ app: NAME, v: 1, at: t, docs: Object.fromEntries(all), assets: A }), { compression: 'DEFLATE' });
   const d = new Date(t), p = x => String(x).padStart(2, '0'), b = await z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
-  return { t, n: live(), file: new File([b], `So Bai Hoc - ban sao ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}h${p(d.getMinutes())}.zip`, { type: 'application/zip' }) };
+  return { t, n: live(), c: liveC(), file: new File([b], `So Bai Hoc - ban sao ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}h${p(d.getMinutes())}.zip`, { type: 'application/zip' }) };
 }
 const saved = t => { memo('b', t); memo('later', ''); bar(false); };
 async function backup() {
   let P; try { const w = ask('Đang chuẩn bị bản sao…', ['Giữ app mở trong lúc này.'], []); P = await pack(); box.close(); void w; } catch (e) { box.close(); return ask('Chưa tạo được bản sao', [(e && e.message) || 'Có lỗi, hãy thử lại.'], [['Đóng', null, 1]]); }
-  const mb = P.file.size / 1048576, ok = await ask('Lưu bản sao', [`${P.n} bài, ${mb < 1 ? 'dưới 1' : mb.toFixed(0)} MB. ${HOW}`, 'Nên chọn iCloud Drive: mất iPad vẫn còn bản sao.'], [['Chọn thư mục để lưu', () => share(P.file), 1], ['Hủy', null]]);
+  const mb = P.file.size / 1048576, ok = await ask('Lưu bản sao', [`${P.n} bài${P.c ? `, ${P.c} bệnh án` : ''}, ${mb < 1 ? 'dưới 1' : mb.toFixed(0)} MB. ${HOW}`, 'Nên chọn iCloud Drive: mất iPad vẫn còn bản sao.'], [['Chọn thư mục để lưu', () => share(P.file), 1], ['Hủy', null]]);
   if (ok) { saved(P.t); await ask('Kiểm tra lại', ['Mở app Tệp, xem thư mục vừa chọn đã có file "' + P.file.name + '" chưa. App không tự xem được thư mục đó.'], [['Đã có file', true, 1], ['Không thấy, lưu lại', () => { memo('b', memo('b0') || ''); setTimeout(backup, 50); return true; }]]); if (memo('b') === String(P.t)) memo('b0', P.t); }
   return ok;
 }
@@ -83,7 +83,7 @@ async function read(file) {
 // Ghép: mục nào mới hơn thì giữ, phần chữ bị thay vẫn nằm trong Lịch sử phiên bản. Không xóa gì. Tất cả vào cùng một lượt hoặc không gì cả.
 async function restore(R) {
   const D = []; let add = 0, up = 0, keep = 0;
-  for (const [p, v] of R.docs) { const o = all.get(p); if (!o) { D.push([p, v]); add++; continue; } if (JSON.stringify(o) === JSON.stringify(v)) continue; if ((v.at || 0) <= (o.at || 0)) { keep++; if (colOf(p) === 'parts' && v.h !== o.h) D.push(['hist/' + idOf(p) + '-' + v.rev, { pid: idOf(p), l: v.l, n: v.n, h: v.h, dev: v.dev || '', at: v.at || 0, saved: Date.now() }]); continue; }
+  for (const [p, v] of R.docs) { const o = all.get(p); if (!o) { D.push([p, v]); add++; continue; } if (JSON.stringify(o) === JSON.stringify(v)) continue; if (colOf(p) === 'cases') { const nw = (v.sua || 0) > (o.sua || 0), x = nw ? o : v; D.push([p + '-' + (x.sua || 0), { ...x, xoa: true, ten: (x.ten || 'Chưa đặt tên') + ' (bản cũ khi mở bản sao)' }]); if (nw) { D.push([p, v]); up++; } else keep++; continue; } if ((v.at || v.sua || 0) <= (o.at || o.sua || 0)) { keep++; if (colOf(p) === 'parts' && v.h !== o.h) D.push(['hist/' + idOf(p) + '-' + v.rev, { pid: idOf(p), l: v.l, n: v.n, h: v.h, dev: v.dev || '', at: v.at || 0, saved: Date.now() }]); continue; }
     if (colOf(p) === 'parts' && v.h !== o.h) D.push(['hist/' + idOf(p) + '-' + o.rev, { pid: idOf(p), l: o.l, n: o.n, h: o.h, dev: o.dev || '', at: o.at || 0, saved: Date.now() }]); D.push([p, v]); up++; }
   await tx(['docs', 'assets'], 'readwrite', t => { const d = t.objectStore('docs'), a = t.objectStore('assets'); D.forEach(([p, v]) => d.put(v, p)); R.A.forEach(([k, v]) => a.put(v, k)); });
   D.forEach(([p, v]) => all.set(p, v)); memo('w', Date.now()); return { add, up, keep };
@@ -92,7 +92,7 @@ function openCopy() {
   const f = $e('input', { type: 'file' }); f.style.display = 'none'; document.body.append(f);
   return new Promise(done => { f.oncancel = () => { f.remove(); done(false); }; f.onchange = async () => { const x = f.files[0]; f.remove(); if (!x) return done(false);
     try { ask('Đang đọc bản sao…', [x.name], []); const R = await read(x), L = R.docs.filter(([p, v]) => p.startsWith('lessons/') && !v.del); box.close();
-      const go = await ask('Mở bản sao này?', [`Lưu lúc ${new Date(R.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}, có ${L.length} bài, ${R.A.length} hình.`, 'Bài đang có trong app không bị xóa. Chỗ nào hai bên khác nhau, app giữ bản sửa sau; bản kia nằm trong Lịch sử phiên bản của bài.'], [['Mở bản sao', () => restore(R), 1], ['Hủy', null]]);
+      const go = await ask('Mở bản sao này?', [`Lưu lúc ${new Date(R.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}, có ${L.length} bài, ${R.docs.filter(([p, v]) => p.startsWith('cases/') && !v.xoa).length} bệnh án, ${R.A.length} hình.`, 'Bài và bệnh án đang có trong app không bị xóa. Chỗ nào hai bên khác nhau, app giữ bản sửa sau; bản kia nằm trong Lịch sử phiên bản của bài, hoặc Thùng rác của phần Bệnh án.'], [['Mở bản sao', () => restore(R), 1], ['Hủy', null]]);
       if (!go) return done(false); memo('set', 1); await ask('Đã mở bản sao', [`Thêm ${go.add} mục, cập nhật ${go.up} mục, giữ nguyên ${go.keep} mục vì bản trong app mới hơn.`], [['Xem bài', true, 1]]); location.reload(); done(true);
     } catch (e) { if (box) box.close(); await ask('Chưa mở được', [(e && e.message) || 'Có lỗi, hãy thử lại.'], [['Đóng', null, 1]]); done(false); } }; f.click(); });
 }
@@ -107,8 +107,8 @@ async function first() {
   }
 }
 let B; function bar(on) { if (!on) { if (B) B.remove(); B = null; return; } if (B) return; const t = +memo('b'); B = $e('div', { id: 'lbar' }, $e('span', { textContent: t ? `Bản sao gần nhất từ ${new Date(t).toLocaleDateString('vi-VN')}, từ đó bài đã thay đổi.` : 'Chưa có bản sao nào của bài.' }), $e('button', { className: 'main', textContent: 'Lưu bản sao', onclick: backup }), $e('button', { textContent: 'Nhắc lại ngày mai', onclick: () => { memo('later', Date.now() + day); bar(false); } })); B.setAttribute('role', 'status'); document.body.append(B); }
-const busy = () => !!(window.__sbh && (__sbh.ed || (__sbh.app.S && (__sbh.app.S.pend.size || __sbh.app.S.out.size)) || __sbh.study.running)) || !!document.querySelector('dialog[open],#dgE');
-function remind() { const b = +memo('b') || 0, w = +memo('w') || 0, f = +memo('f') || 0; if (!memo('set') || !live() || w <= b || Date.now() < (+memo('later') || 0) || Date.now() - (b || f) < 7 * day || busy()) return; bar(true); }
+const busy = () => !!(window.__sbh && (__sbh.ed || (__sbh.app.S && (__sbh.app.S.pend.size || __sbh.app.S.out.size)) || __sbh.study.running || __sbh.cases.pend || (__sbh.cases.on && document.querySelector('#chinh :focus')))) || !!document.querySelector('dialog[open],#dgE');
+function remind() { const b = +memo('b') || 0, w = +memo('w') || 0, f = +memo('f') || 0; if (!memo('set') || !(live() + liveC()) || w <= b || Date.now() < (+memo('later') || 0) || Date.now() - (b || f) < 7 * day || busy()) return; bar(true); }
 async function sw() {
   if (!('serviceWorker' in navigator)) return false; const N = navigator.serviceWorker, had = !!N.controller;
   const reg = await N.register('sw.js'); let gone = false; N.addEventListener('controllerchange', () => { if (had && !gone) { gone = true; location.reload(); } });
@@ -126,5 +126,5 @@ const ready = (async () => {
   return db;
 })().catch(e => { console.error(e); document.addEventListener('DOMContentLoaded', () => {}); setTimeout(() => ask('Chưa mở được kho bài', ['Hãy đóng hẳn app rồi mở lại. Đừng xóa app khỏi Màn hình chính, vì xóa là mất bài.'], [['Mở lại', () => location.reload(), 1]]), 300); return null; });
 window.claude = { use: async n => { const d = await ready; return !d ? null : n === 'db' ? db : n === 'assets' ? assets : n === 'downloads' ? downloads : null; } };
-window.LOCAL = { backup: () => backup(), openCopy, remind, pack, read, about: () => { const b = +memo('b'); return ask('Dữ liệu nằm ở đâu', [`${live()} bài đang nằm trong bộ nhớ của app trên iPad này. Không có bài nào trên mạng.`, b ? 'Bản sao gần nhất: ' + new Date(b).toLocaleString('vi-VN') + '.' : 'Chưa có bản sao nào.', WIPE, 'Bản app: ' + (window.APPVER || '')], [['Lưu bản sao', () => { setTimeout(backup, 50); return true; }, 1], ['Đóng', null]]); } };
+window.LOCAL = { backup: () => backup(), openCopy, remind, pack, read, about: () => { const b = +memo('b'); return ask('Dữ liệu nằm ở đâu', [`${live()} bài và ${liveC()} bệnh án đang nằm trong bộ nhớ của app trên iPad này. Không có gì trên mạng.`, b ? 'Bản sao gần nhất: ' + new Date(b).toLocaleString('vi-VN') + '.' : 'Chưa có bản sao nào.', WIPE, 'Bản app: ' + (window.APPVER || '')], [['Lưu bản sao', () => { setTimeout(backup, 50); return true; }, 1], ['Đóng', null]]); } };
 })();

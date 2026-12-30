@@ -8,7 +8,7 @@ const isH = e => e && /^H[1-6]$/.test(e.tagName);
 const TINY = CDN + 'tinymce@6.8.5/';
 let store = null; try { store = localStorage; } catch (e) {}
 const mem = (k, v) => { try { if (v === undefined) return store.getItem('sbh:' + k); store.setItem('sbh:' + k, v); } catch (e) { return null; } };
-let panel, study, bkup, tools;
+let panel, study, bkup, tools, cases;
 let S, db, assets, downloads, desktop, cur = null, ed = null, state = new Map(), tick = 0, hits = null, lateTimer;
 const clean = h => DOMPurify.sanitize(h, { ADD_ATTR: ['contenteditable'], FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe'] });
 const when = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
@@ -97,11 +97,12 @@ function drawList() {
 let mapOn = false, G = null, view = { t: 'all' }, back = [], pickFrom = null, mapT, openG = new Set(), lastQ = '', mapSig = '';
 const mapSoon = () => { clearTimeout(mapT); mapT = setTimeout(drawMap, 200); };
 const lkey = (a, b) => a < b ? a + '~' + b : b + '~' + a;
-const full = () => mapOn || study.on;
+const full = () => mapOn || study.on || cases.on;
 function views() { if (!$('fbar').hidden) fShut(); $('map').hidden = !mapOn; $('scroll').hidden = full(); $('bPan').hidden = full() || !cur; if (full()) { $('bEdit').hidden = $('bMore').hidden = $('warn').hidden = $('foot').hidden = true; mark(null); } panel.draw(); }
 async function showMap(on, keep) {
   if (on && ed) await stopEdit();
   if (on && study.on) await study.show(false);
+  if (on && cases.on) await cases.show(false);
   mapOn = on; views(); $('bMap').classList.toggle('on', on); $('mq').hidden = !on;
   if (on) {
     document.body.classList.add('open'); $('bEdit').hidden = $('bMore').hidden = true; $('warn').hidden = true; $('ttl').textContent = 'Sơ đồ liên quan'; $('foot').hidden = true; mark(null);
@@ -225,14 +226,15 @@ function facts() {
   $('cnt').textContent = `${f(t ? t.split(/\s+/).length : 0)} từ, ${f(t.length)} ký tự`;
 }
 function meta() {
-  const m = $('meta'), l = cur && S.lessons.get(cur.l), g = l && l.tags || []; m.hidden = !l || !(g.length || l.src); if (m.hidden) return;
-  m.replaceChildren(...g.map(x => el('button', { className: 'tg', textContent: '#' + x, title: 'Xem các bài cùng nhãn', onclick: () => { tagOn = x; wide(false); document.body.classList.remove('open'); drawList(); } })), ...(l.src ? [el('details', {}, el('summary', { textContent: 'Nguồn' }), ...l.src.split(/;\s*/).map(x => el('p', { textContent: x })))] : []));
+  const m = $('meta'), l = cur && S.lessons.get(cur.l), g = l && l.tags || [], cs = l ? cases.cuaBai(cur.l) : []; m.hidden = !l || !(g.length || l.src || cs.length); if (m.hidden) return;
+  m.replaceChildren(...g.map(x => el('button', { className: 'tg', textContent: '#' + x, title: 'Xem các bài cùng nhãn', onclick: () => { tagOn = x; wide(false); document.body.classList.remove('open'); drawList(); } })), ...cs.map(x => el('button', { className: 'tg cs', textContent: 'Ca: ' + x.ten, title: 'Mở bệnh án đã nối với bài này', onclick: guard(() => cases.show(true, x.id)) })), ...(l.src ? [el('details', {}, el('summary', { textContent: 'Nguồn' }), ...l.src.split(/;\s*/).map(x => el('p', { textContent: x })))] : []));
 }
 const crumb = () => { const l = S.lessons.get(cur.l); $('ttl').replaceChildren(...(l.subj && innerWidth > 820 ? [el('span', { textContent: l.subj + ' / ' })] : []), l.title); $('ttl').title = l.title; };
 async function open(l, pid, terms, walk) {
   if (ed && cur.l !== l) await stopEdit();
   if (mapOn) await showMap(false, true);
   if (study.on) await study.show(false);
+  if (cases.on) await cases.show(false);
   if (!S.lessons.get(l)) return;
   document.body.classList.add('open');
   if (cur && !walk && trail[ti]) trail[ti].y = $('scroll').scrollTop;
@@ -517,13 +519,14 @@ $('bPrev').onclick = guard(() => step(-1)); $('bNext').onclick = guard(() => ste
 $('zO').onclick = () => zoom(fs - .1); $('zI').onclick = () => zoom(fs + .1); $('zR').onclick = () => zoom(1); zoom(fs);
 $('bMap').onclick = guard(() => S && showMap(!mapOn));
 $('bStudy').onclick = guard(async () => { if (!S) return; if (!study.on) return study.show(true); await study.show(false); if (cur) open(cur.l); else { views(); $('ttl').textContent = ''; document.body.classList.remove('open'); } });
+$('bCase').onclick = guard(async () => { if (!S) return; if (!cases.on) return cases.show(true); await cases.show(false); if (cur) open(cur.l); else { views(); $('ttl').textContent = ''; document.body.classList.remove('open'); } });
 $('mq').oninput = () => { if (S) mapSoon(); };
 addEventListener('resize', () => mapOn && mapSoon());
-$('bBack').onclick = async () => { if (ed) collect(); if (study.on) { await study.show(false); views(); if (cur) { crumb(); $('bEdit').hidden = $('bMore').hidden = false; } } document.body.classList.remove('open'); drawList(); };
+$('bBack').onclick = async () => { if (ed) collect(); if (study.on || cases.on) { await (study.on ? study : cases).show(false); views(); if (cur) { crumb(); $('bEdit').hidden = $('bMore').hidden = false; } } document.body.classList.remove('open'); drawList(); };
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (ed) collect(); if (S) S.flush(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && S) { collect(); S.flush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S) { collect(); S.flush(); if (cases.flush) cases.flush(); } });
 addEventListener('pagehide', () => { if (S) collect(); });
-addEventListener('online', () => S && S.flush());
+addEventListener('online', () => { if (S) S.flush(); if (cases.flush) cases.flush(); });
 
 // Mở bài và đưa tới đúng câu, đúng từ.
 const block = t => t.replace(/\s+/g, ' ').trim();
@@ -540,10 +543,10 @@ async function openAt(l, text, pid) {
 const picked = () => { const s = getSelection(); return s && !s.isCollapsed && s.rangeCount && paper.contains(s.anchorNode) && paper.contains(s.focusNode) ? String(s).trim() : ''; };
 const pickedPid = () => { const s = getSelection(); if (!s || !s.anchorNode || !paper.contains(s.anchorNode)) return ''; let n = s.anchorNode; while (n.parentNode !== paper) n = n.parentNode; while (n && !(isH(n) && n.dataset.p)) n = n.previousSibling; return n ? n.dataset.p : cur.intro || ''; };
 const api = { views, el, $, dialog, guard, clean, mem, say, esc: esc2, S: () => S, cur: () => cur, ed: () => ed, full: () => full(), open, openAt, picked, pickedPid, putImage: b => putImage(b), editMark, wordOf: l => wordOf(l), fname, rows: l => allRows(lessons().filter(x => !l || x.id === l)), lessonText: l => bare(S.lessonParts(l).map(p => textOf(p).text).join(' ')), panel: () => panel,
-  async leave() { if (ed) await stopEdit(); if (mapOn) await showMap(false, true); if (cur) pos.set(cur.l, $('scroll').scrollTop); $('foot').hidden = true; queueMicrotask(views); drawTabs(); drawList(); } };
-study = makeStudy(api); api.study = study; panel = makePanel(api); bkup = makeBackup(api);
+  async leave() { if (ed) await stopEdit(); if (mapOn) await showMap(false, true); if (cases.on) await cases.show(false); if (cur) pos.set(cur.l, $('scroll').scrollTop); $('foot').hidden = true; queueMicrotask(views); drawTabs(); drawList(); } };
+cases = { on: false, due: () => 0, cuaBai: () => [], khoiOn: () => null }; study = makeStudy(api); api.study = study; api.meta = () => { if (S && cur && !full()) meta(); }; panel = makePanel(api); bkup = makeBackup(api);
 Object.assign(api, { lessons, addLesson, drawList, status: () => status(), stopEdit: async () => { if (ed) await stopEdit(); }, repaint() { if (cur && !ed && !full()) { const y = $('scroll').scrollTop; paint(); $('scroll').scrollTop = y; } drawList(); }, topPid() { const y = $('scroll').getBoundingClientRect().top + 60; let r = cur && cur.intro || ''; for (const e of paper.children) { if (isH(e) && e.dataset.p) { if (e.getBoundingClientRect().top > y) return r || e.dataset.p; r = e.dataset.p; } } return r; } });
-tools = makeTools(api); api.tools = tools; api.gen = makeGen(api);
+cases = api.cases = makeCases(api); tools = makeTools(api); api.tools = tools; api.gen = makeGen(api);
 
 function status() {
   const s = $('stat'), n = S.pend.size + S.out.size; s.className = '';
@@ -567,10 +570,10 @@ function icon() { const c = document.createElement('canvas'); c.width = c.height
   } });
   let tried = false; const restore = () => { const l = mem('last'); if (!tried && S.live && S.lessons.size) { tried = true; if (l && S.lessons.get(l) && !S.lessons.get(l).del && innerWidth > 820 && !cur) open(l); } };
   lateTimer = setTimeout(() => { if (!S.live) { $('stat').className = 'bad'; $('stat').textContent = 'Chưa tới được kho, bài có thể chưa mới nhất'; } }, 10000);
-  S.start(); status(); drawList();
-  assets = await use('assets'); downloads = await use('downloads'); desktop = await use('desktop');
+  S.start(); status(); drawList(); cases.mo(db);
+  assets = await use('assets'); downloads = await use('downloads'); desktop = await use('desktop'); cases.kho = { assets, downloads };
   bkup.init(desktop);
   if (desktop && desktop.app) desktop.app.dock.setIcon(icon()).catch(() => {});
 })();
-window.__sbh = { tools, panel, study, bkup, openAt, app, startEdit, stopEdit, collect, showMap, get G() { return G; }, tap, go, get ed() { return ed; }, get cur() { return cur; }, open, wordOf, addLesson };
+window.__sbh = { cases, tools, panel, study, bkup, openAt, app, startEdit, stopEdit, collect, showMap, get G() { return G; }, tap, go, get ed() { return ed; }, get cur() { return cur; }, open, wordOf, addLesson };
 }

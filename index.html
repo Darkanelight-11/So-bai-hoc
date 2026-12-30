@@ -26,6 +26,7 @@ button{cursor:pointer;border:0;background:none;border-radius:8px;min-height:40px
 <link rel="stylesheet" href="local.css">
 </head>
 <body>
+<link rel="stylesheet" href="ba.css">
 <div id="app">
 <style>
 #side{background:var(--side);color:#fff;display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -46,7 +47,7 @@ button{cursor:pointer;border:0;background:none;border-radius:8px;min-height:40px
 #list p{margin:10px;color:#dcecf0;font-size:15px}
 </style>
 <aside id="side" aria-label="Danh sách bài">
-  <header><button id="bNew" aria-label="Bài mới" title="Bài mới"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 3.6a2 2 0 0 1 2.9 2.9L13 14.700l-4 1 1-4z"/></svg></button><button id="bImp" aria-label="Nhập bài" title="Nhập bài"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.500 14.500 12 17l2.500-2.500"/></svg></button><button id="bMap" aria-label="Sơ đồ liên quan" title="Sơ đồ liên quan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.500"/><rect x="15" y="3" width="6" height="5" rx="1.500"/><rect x="15" y="16" width="6" height="5" rx="1.500"/><path d="M9 12h3M12 5.500v13M12 5.500h3M12 18.500h3"/></svg></button><button id="bStudy" aria-label="Ôn tập" title="Ôn tập"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M7 14l2 2 4-4"/></svg></button><button id="bFold" aria-label="Thu gọn hoặc mở tất cả môn" title="Thu gọn hoặc mở tất cả môn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button><button id="bMenu" aria-label="Mục khác" title="Mục khác"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></header>
+  <header><button id="bNew" aria-label="Bài mới" title="Bài mới"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 3.6a2 2 0 0 1 2.9 2.9L13 14.700l-4 1 1-4z"/></svg></button><button id="bImp" aria-label="Nhập bài" title="Nhập bài"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.500 14.500 12 17l2.500-2.500"/></svg></button><button id="bMap" aria-label="Sơ đồ liên quan" title="Sơ đồ liên quan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.500"/><rect x="15" y="3" width="6" height="5" rx="1.500"/><rect x="15" y="16" width="6" height="5" rx="1.500"/><path d="M9 12h3M12 5.500v13M12 5.500h3M12 18.500h3"/></svg></button><button id="bStudy" aria-label="Ôn tập" title="Ôn tập"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M7 14l2 2 4-4"/></svg></button><button id="bCase" aria-label="Bệnh án" title="Bệnh án"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.500V3h6v1.500M12 9v7M8.500 12.500h7"/></svg></button><button id="bFold" aria-label="Thu gọn hoặc mở tất cả môn" title="Thu gọn hoặc mở tất cả môn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button><button id="bMenu" aria-label="Mục khác" title="Mục khác"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></header>
   <div id="list"><p>Đang mở kho bài…</p></div>
 </aside>
 <div id="grip" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột trái" title="Kéo để đổi độ rộng, bấm đúp để về mặc định" tabindex="0"></div>
@@ -180,6 +181,7 @@ mark.cz{background:light-dark(#ffe08a,#6b5400);color:inherit;border-radius:4px;p
   <div id="mid">
   <div id="fbar" hidden role="search"><input id="fq" type="text" placeholder="Tìm trong bài" aria-label="Tìm trong bài"><span id="fn" role="status"></span><button id="fP" aria-label="Chỗ trước">↑</button><button id="fN" aria-label="Chỗ sau">↓</button><button id="fX" aria-label="Đóng">×</button></div>
   <div id="study" hidden></div>
+  <div id="cases" class="ba" hidden></div>
   <div id="map" hidden><div id="mapBox"></div></div>
   <div id="scroll">
     <div id="home"><h2>Chọn một bài để đọc hoặc sửa</h2><p>Muốn tìm một nội dung, mở Sơ đồ liên quan rồi gõ từ khóa. Bài tự lưu trong iPad này khi bạn soạn, không cần mạng.</p><button id="hNew">Tạo bài mới</button><button id="hImp">Nhập bài</button></div>
@@ -223,7 +225,7 @@ dialog .keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}dialog .keys butt
 
 <script src="lib/dompurify@3.2.6/dist/purify.min.js"></script>
 <script src="lib/katex@0.16.11/dist/katex.min.js"></script>
-<script>window.APPVER="fe944417a6"</script>
+<script>window.APPVER="b3114ed7cb"</script>
 <script src="local.js"></script>
 <script src="sync.js"></script>
 <script src="map.js"></script>
@@ -232,6 +234,9 @@ dialog .keys{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}dialog .keys butt
 <script src="diagram.js"></script>
 <script src="panel.js"></script>
 <script src="study.js"></script>
+<script src="sua.js"></script>
+<script src="ocr.js"></script>
+<script src="ba.js"></script>
 <script src="backup.js"></script>
 <script src="files.js"></script>
 <script src="gen.js"></script>
