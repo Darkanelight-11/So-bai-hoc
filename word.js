@@ -6,14 +6,25 @@ const lib = u => libs[u] = libs[u] || new Promise((ok, no) => { const s = docume
 
 async function readWord(file, putImage) {
   await lib(CDN + 'mammoth@1.13.0/mammoth.browser.min.js');
-  const r = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, {
-    styleMap: ["p[style-name='Title'] => h1:fresh", 'u => u', 'strike => s', 'highlight => mark'],
+  const r = await mammoth.convertToHtml({ arrayBuffer: await keepColor(await file.arrayBuffer()) }, {
+    styleMap: ["p[style-name='Title'] => h1:fresh", 'u => u', 'strike => s', ...Object.keys(CSSC).map(k => `r[style-name='sbh ${k}'] => span.${k}`), ...Object.entries(HL).map(([k, c]) => `highlight[color='${c}'] => mark.${k}`), 'highlight => mark'],
     convertImage: mammoth.images.imgElement(async im => {
       const b = new Blob([await im.readAsArrayBuffer()], { type: im.contentType });
       return { src: await putImage(b) };
     })
   });
   return foldAnswers(r.value);
+}
+// Thư viện đọc Word bỏ màu chữ. Chữ mang đúng 5 màu do app xuất ra thì gắn kiểu riêng để đọc lại được màu; màu khác giữ như cũ.
+async function keepColor(buf) {
+  try {
+    await lib(CDN + 'jszip@3.10.1/dist/jszip.min.js'); const z = await JSZip.loadAsync(buf), f = z.file('word/document.xml'), s = z.file('word/styles.xml'); if (!f || !s) return buf;
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', d = new DOMParser().parseFromString(await f.async('string'), 'text/xml'), of = Object.fromEntries(Object.entries(CSSC).map(([k, v]) => [v, k])), use = new Set();
+    for (const c of [...d.getElementsByTagNameNS(W, 'color')]) { const k = of[(c.getAttributeNS(W, 'val') || '').toUpperCase()], p = c.parentNode; if (!k || p.localName !== 'rPr' || p.parentNode.localName !== 'r' || [...p.children].some(e => e.localName === 'rStyle')) continue; const e = d.createElementNS(W, 'w:rStyle'); e.setAttributeNS(W, 'w:val', 'sbh' + k); p.prepend(e); use.add(k); }
+    if (!use.size) return buf;
+    const st = (await s.async('string')).replace(/<\/w:styles>\s*$/, [...use].map(k => `<w:style w:type="character" w:customStyle="1" w:styleId="sbh${k}"><w:name w:val="sbh ${k}"/></w:style>`).join('') + '</w:styles>');
+    z.file('word/document.xml', new XMLSerializer().serializeToString(d)); z.file('word/styles.xml', st); return await z.generateAsync({ type: 'arraybuffer' });
+  } catch (e) { console.warn('màu chữ', e); return buf; }
 }
 // Dòng "Đáp án" đứng riêng: gói phần sau nó (tới đề mục kế tiếp) thành mục thu gọn.
 function foldAnswers(html) {

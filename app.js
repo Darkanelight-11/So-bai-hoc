@@ -543,7 +543,7 @@ const api = { views, el, $, dialog, guard, clean, mem, say, esc: esc2, S: () => 
   async leave() { if (ed) await stopEdit(); if (mapOn) await showMap(false, true); if (cur) pos.set(cur.l, $('scroll').scrollTop); $('foot').hidden = true; queueMicrotask(views); drawTabs(); drawList(); } };
 study = makeStudy(api); api.study = study; panel = makePanel(api); bkup = makeBackup(api);
 Object.assign(api, { lessons, addLesson, drawList, status: () => status(), stopEdit: async () => { if (ed) await stopEdit(); }, repaint() { if (cur && !ed && !full()) { const y = $('scroll').scrollTop; paint(); $('scroll').scrollTop = y; } drawList(); }, topPid() { const y = $('scroll').getBoundingClientRect().top + 60; let r = cur && cur.intro || ''; for (const e of paper.children) { if (isH(e) && e.dataset.p) { if (e.getBoundingClientRect().top > y) return r || e.dataset.p; r = e.dataset.p; } } return r; } });
-tools = makeTools(api); api.tools = tools;
+tools = makeTools(api); api.tools = tools; api.gen = makeGen(api);
 
 function status() {
   const s = $('stat'), n = S.pend.size + S.out.size; s.className = '';

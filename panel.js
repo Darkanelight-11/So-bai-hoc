@@ -104,7 +104,7 @@ function makePanel(A) {
   document.addEventListener('mousedown', e => { if (!tip.contains(e.target)) hide(); }); $('scroll').addEventListener('scroll', hide, { passive: true });
   // ---- thanh nhỏ khi bôi đen chữ trong bài
   const sb = $('selbar'); let st; sb.onmousedown = e => e.preventDefault();
-  sb.append(el('button', { textContent: 'Chú thích', onclick: () => { const t = A.picked(), pid = A.pickedPid(); sb.hidden = true; noteForm({ l: L(), term: t.slice(0, 80), pid }); } }), el('button', { textContent: 'Tạo câu hỏi', onclick: () => { const t = A.picked(), pid = A.pickedPid(); sb.hidden = true; A.study.newCard({ l: L(), pid, src: t }); } }));
+  sb.append(el('button', { textContent: 'Chú thích', onclick: () => { const t = A.picked(), pid = A.pickedPid(); sb.hidden = true; noteForm({ l: L(), term: t.slice(0, 80), pid }); } }));
   document.addEventListener('selectionchange', () => { clearTimeout(st); st = setTimeout(() => {
     const t = S() && L() && !A.full() && A.picked(); if (!t || t.length > 1200) { sb.hidden = true; return; }
     const r = getSelection().getRangeAt(0).getBoundingClientRect(); sb.hidden = false; if (innerWidth > 820) { sb.style.left = Math.max(8, Math.min(r.left + r.width / 2 - sb.offsetWidth / 2, innerWidth - sb.offsetWidth - 8)) + 'px'; sb.style.top = (r.top > 190 ? r.top - sb.offsetHeight - 8 : r.bottom + 8) + 'px'; }
