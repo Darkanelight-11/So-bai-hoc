@@ -179,7 +179,7 @@ function makeTools(A) {
         if (isH && !b.textContent.slice(head.length).trim() && !b.querySelector('img,.dg,table')) { nx = P[i + 1]; const lv = nx && (/^\s*<h([1-6])/.exec(nx.h) || [])[1]; if (!lv || +lv <= +h.tagName[1]) add(l.id, p.pid, head, 'đề mục chưa có nội dung'); }
       });
       const N = numsOf(P.map(p => p.h.replace(/data-g="[^"]*"/g, '')).join(' ')), pl = low1(all.join(' '));
-      A.study.cardsOf(l.id).forEach(c => { const q = [c.q, c.a, ...(c.opts ? [c.opts[c.ok]] : []), ...(c.steps || []), ...(c.parts || []).flatMap(p => [p.a])].join(' '), x = [...numsOf((c.t === 'case' || c.t === 'ddx' || c.t === 'mcq') ? q.replace(c.q, '') : q)].filter(n => !N.has(n) && +n > 5); if (x.length) add(l.id, c.pid, 'Câu hỏi: ' + plainOf(c.q).slice(0, 60), `số ${x.slice(0, 4).join(', ')} không có trong bài`); });
+      A.study.cardsOf(l.id).filter(c => !c.by).forEach(c => { const q = [c.q, c.a, ...(c.opts ? [c.opts[c.ok]] : []), ...(c.steps || []), ...(c.parts || []).flatMap(p => [p.a])].join(' '), x = [...numsOf((c.t === 'case' || c.t === 'ddx' || c.t === 'mcq') ? q.replace(c.q, '') : q)].filter(n => !N.has(n) && +n > 5); if (x.length) add(l.id, c.pid, 'Câu hỏi: ' + plainOf(c.q).slice(0, 60), `số ${x.slice(0, 4).join(', ')} không có trong bài`); });
       [...S().notes.values()].filter(n => !n.del && n.l === l.id && !pl.includes(low1(n.term))).forEach(n => add(l.id, '', 'Chú thích: ' + n.term, 'thuật ngữ không còn xuất hiện trong bài'));
     }
     await Promise.all([...imgs].map(([s, w]) => new Promise(ok => { const i = new Image(), t = setTimeout(ok, 15000); i.onload = () => { clearTimeout(t); ok(); }; i.onerror = () => { clearTimeout(t); w.forEach(x => add(...x, 'hình không mở được')); ok(); }; i.src = s; })));

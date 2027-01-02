@@ -6,13 +6,13 @@ const MKS = MARKS.map(m => m[0]).join('');
 const KINDS = ['Thuật ngữ', 'Hội chứng', 'Dấu hiệu', 'Bệnh', 'Hiện tượng', 'Hiệu ứng', 'Phản xạ', 'Thuốc', 'Xét nghiệm', 'Khác'];
 // Ô soạn nhỏ: đậm, nghiêng, gạch đầu dòng, hình.
 function richBox(A, html, hint, extra) {
-  const { el, clean } = A, b = el('div', { className: 'rb0', contentEditable: 'true', innerHTML: clean(html || '') }); b.dataset.hint = hint || ''; b.setAttribute('role', 'textbox'); b.setAttribute('aria-label', hint || 'Nội dung');
+  const { el, clean } = A, b = el('div', { className: 'rb0', contentEditable: 'true', innerHTML: clean(html || '') }); b.dataset.hint = hint || ''; const ve = () => { A.vis(b); b.querySelectorAll('span.math').forEach(x => { x.contentEditable = 'false'; }); }; ve(); if (b.querySelector('.dg')) requestAnimationFrame(ve); const doc = () => { if (!b.querySelector('.dg,.math')) return b.innerHTML; const c = b.cloneNode(true); A.unvis(c); c.querySelectorAll('span.math').forEach(x => x.removeAttribute('contenteditable')); return c.innerHTML; }; b.setAttribute('role', 'textbox'); b.setAttribute('aria-label', hint || 'Nội dung');
   const k = (t, tip, f) => { const x = el('button', { type: 'button', innerHTML: t, title: tip, ariaLabel: tip }); x.onmousedown = e => e.preventDefault(); x.onclick = () => { b.focus(); f(); b.dispatchEvent(new Event('input')); }; return x; };
   const bar = el('div', { className: 'rbt' }, k('<b>B</b>', 'Đậm', () => document.execCommand('bold')), k('<i>I</i>', 'Nghiêng', () => document.execCommand('italic')), k('x₂', 'Chỉ số dưới', () => document.execCommand('subscript')), k('x²', 'Chỉ số trên', () => document.execCommand('superscript')), k('• –', 'Gạch đầu dòng', () => document.execCommand('insertUnorderedList')), k('Hình', 'Thêm hình', () => {
     const f = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif' }); f.onchange = A.guard(async () => { if (f.files[0]) { const u = await A.putImage(f.files[0]); b.append(el('img', { src: u, alt: '' })); b.dispatchEvent(new Event('input')); } }); f.click();
   }), ...(extra ? [k(extra[0], extra[1], () => extra[2](b))] : []));
   b.addEventListener('paste', e => { const d = e.clipboardData, im = [...d.files].find(f => /^image\//.test(f.type)); e.preventDefault(); if (im) { A.guard(async () => { b.append(el('img', { src: await A.putImage(im), alt: '' })); b.dispatchEvent(new Event('input')); })(); return; } document.execCommand('insertText', false, d.getData('text/plain')); });
-  return { el: el('div', { className: 'rbx' }, bar, b), get html() { return clean(b.innerHTML).replace(/^(<br>|\s)+$/, ''); }, box: b };
+  return { el: el('div', { className: 'rbx' }, bar, b), get html() { return clean(doc()).replace(/^(<br>|\s)+$/, ''); }, box: b };
 }
 const plainOf = h => { const d = new DOMParser().parseFromString(String(h || '').replace(/<\/(p|div|li|h\d)>|<br>/g, ' $&'), 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim(); };
 
@@ -106,7 +106,7 @@ function makePanel(A) {
   const sb = $('selbar'); let st; sb.onmousedown = e => e.preventDefault();
   sb.append(el('button', { textContent: 'Chú thích', onclick: () => { const t = A.picked(), pid = A.pickedPid(); sb.hidden = true; noteForm({ l: L(), term: t.slice(0, 80), pid }); } }));
   document.addEventListener('selectionchange', () => { clearTimeout(st); st = setTimeout(() => {
-    const t = S() && L() && !A.full() && A.picked(); if (!t || t.length > 1200) { sb.hidden = true; return; }
+    const t = S() && L() && !A.full() && A.picked(); if (!t) { sb.hidden = true; return; }
     const r = getSelection().getRangeAt(0).getBoundingClientRect(); sb.hidden = false; if (innerWidth > 820) { sb.style.left = Math.max(8, Math.min(r.left + r.width / 2 - sb.offsetWidth / 2, innerWidth - sb.offsetWidth - 8)) + 'px'; sb.style.top = (r.top > 190 ? r.top - sb.offsetHeight - 8 : r.bottom + 8) + 'px'; }
   }, 250); });
   const restore = () => { try { const f = JSON.parse(A.mem('form') || 'null'); if (f && f.k === 'note' && f.n.l === L() && !form) noteForm(f.n); } catch (e) {} };

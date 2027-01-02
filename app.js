@@ -541,8 +541,24 @@ async function openAt(l, text, pid) {
   e.scrollIntoView({ block: 'center' }); if (CSS.highlights) { if (pid) { const r = new Range(); r.selectNodeContents(e); CSS.highlights.set('hit', new Highlight(r)); } else mark([e], [q]); }
 }
 const picked = () => { const s = getSelection(); return s && !s.isCollapsed && s.rangeCount && paper.contains(s.anchorNode) && paper.contains(s.focusNode) ? String(s).trim() : ''; };
+// Phần đang bôi đen, giữ nguyên bảng, hình, sơ đồ, công thức, chỉ số, màu. Bôi một phần bảng thì kèm hàng đầu và cột đầu, để không số nào mất chủ
+const pickedHtml = () => {
+  if (!picked()) return ''; const R = getSelection().getRangeAt(0).cloneRange(), up = n => n.nodeType === 1 ? n : n.parentElement, TB = x => { let t = x.closest('table'), k; while (t && paper.contains(k = t.parentElement.closest('table'))) t = k; return t && paper.contains(t) ? t : null; };
+  const a = up(R.startContainer).closest('div.dg,span.math'), z = up(R.endContainer).closest('div.dg,span.math'); if (a && paper.contains(a)) R.setStartBefore(a); if (z && paper.contains(z)) R.setEndAfter(z);
+  const hit = x => { if (!R.intersectsNode(x)) return false; const q = document.createRange(); q.selectNodeContents(x); if (q.compareBoundaryPoints(Range.START_TO_START, R) < 0) q.setStart(R.startContainer, R.startOffset); if (q.compareBoundaryPoints(Range.END_TO_END, R) > 0) q.setEnd(R.endContainer, R.endOffset); return !!String(q).trim() || !!q.cloneContents().querySelector('img,.dg'); };
+  const cut = t => { const c = t.cloneNode(true); if ([...t.querySelectorAll('td,th')].some(x => x.rowSpan > 1 || x.colSpan > 1)) return c; const H = [...t.rows].map(r => [...r.cells].map(hit)), rs = H.flatMap((r, i) => r.some(Boolean) ? [i] : []); if (!rs.length) return null; const r0 = rs[0], r1 = rs[rs.length - 1], cs = H[r0].flatMap((v, i) => v ? [i] : []);
+    [...c.rows].forEach((r, i) => { if (i && (i < r0 || i > r1)) r.remove(); else if (r0 === r1 && r0) [...r.cells].forEach((x, j) => { if (j && (j < cs[0] || j > cs[cs.length - 1])) x.remove(); }); }); if (r0 === r1 && r0 && cs[cs.length - 1] === 0) return t.rows.length ? (() => { const w = t.cloneNode(true); [...w.rows].forEach((r, i) => { if (i && i !== r0) r.remove(); }); return w; })() : c; return c; };
+  const box = el('div'), C = up(R.commonAncestorContainer), T = TB(C);
+  if (T) { const c = cut(T); if (c) box.append(c); } else {
+    const L = [...paper.querySelectorAll('table')].filter(t => TB(t) === t && R.intersectsNode(t)); L.forEach((t, i) => t.dataset.kt = i); let f = R.cloneContents(); L.forEach(t => t.removeAttribute('data-kt'));
+    f.querySelectorAll('table[data-kt]').forEach(t => { const c = cut(L[t.dataset.kt]); c ? t.replaceWith(c) : t.remove(); });
+    let n = C; while (n !== paper && /^(B|STRONG|I|EM|U|S|MARK|SPAN|SUB|SUP|CODE)$/.test(n.tagName)) { const w = n.cloneNode(false); w.append(f); f = w; n = n.parentElement; } if (/^[UO]L$/.test(n.tagName)) { const w = n.cloneNode(false); w.append(f); f = w; } box.append(f);
+  }
+  plainMath(box); box.querySelectorAll('.dgb,summary:empty').forEach(x => x.remove()); box.querySelectorAll('h1,h2,h3,h4,h5,h6,summary').forEach(h => { const p = el('p'), s = el('b'); s.append(...h.childNodes); p.append(s); h.replaceWith(p); }); box.querySelectorAll('details').forEach(d => d.replaceWith(...d.childNodes)); box.querySelectorAll('[data-p],[id]').forEach(x => { x.removeAttribute('data-p'); x.removeAttribute('id'); });
+  box.querySelectorAll('p,li,ul,ol').forEach(x => { if (!x.textContent.trim() && !x.querySelector('img,.dg,table')) x.remove(); }); return clean(box.innerHTML).trim();
+};
 const pickedPid = () => { const s = getSelection(); if (!s || !s.anchorNode || !paper.contains(s.anchorNode)) return ''; let n = s.anchorNode; while (n.parentNode !== paper) n = n.parentNode; while (n && !(isH(n) && n.dataset.p)) n = n.previousSibling; return n ? n.dataset.p : cur.intro || ''; };
-const api = { views, el, $, dialog, guard, clean, mem, say, esc: esc2, S: () => S, cur: () => cur, ed: () => ed, full: () => full(), open, openAt, picked, pickedPid, putImage: b => putImage(b), editMark, wordOf: l => wordOf(l), fname, rows: l => allRows(lessons().filter(x => !l || x.id === l)), lessonText: l => bare(S.lessonParts(l).map(p => textOf(p).text).join(' ')), panel: () => panel,
+const api = { views, el, $, dialog, guard, clean, mem, say, esc: esc2, S: () => S, cur: () => cur, ed: () => ed, full: () => full(), open, openAt, picked, pickedHtml, pickedPid, vis: drawMath, unvis: plainMath, putImage: b => putImage(b), editMark, wordOf: l => wordOf(l), fname, rows: l => allRows(lessons().filter(x => !l || x.id === l)), lessonText: l => bare(S.lessonParts(l).map(p => textOf(p).text).join(' ')), panel: () => panel,
   async leave() { if (ed) await stopEdit(); if (mapOn) await showMap(false, true); if (cases.on) await cases.show(false); if (cur) pos.set(cur.l, $('scroll').scrollTop); $('foot').hidden = true; queueMicrotask(views); drawTabs(); drawList(); } };
 cases = { on: false, due: () => 0, cuaBai: () => [], khoiOn: () => null }; study = makeStudy(api); api.study = study; api.meta = () => { if (S && cur && !full()) meta(); }; panel = makePanel(api); bkup = makeBackup(api);
 Object.assign(api, { lessons, addLesson, drawList, status: () => status(), stopEdit: async () => { if (ed) await stopEdit(); }, repaint() { if (cur && !ed && !full()) { const y = $('scroll').scrollTop; paint(); $('scroll').scrollTop = y; } drawList(); }, topPid() { const y = $('scroll').getBoundingClientRect().top + 60; let r = cur && cur.intro || ''; for (const e of paper.children) { if (isH(e) && e.dataset.p) { if (e.getBoundingClientRect().top > y) return r || e.dataset.p; r = e.dataset.p; } } return r; } });
@@ -575,5 +591,5 @@ function icon() { const c = document.createElement('canvas'); c.width = c.height
   bkup.init(desktop);
   if (desktop && desktop.app) desktop.app.dock.setIcon(icon()).catch(() => {});
 })();
-window.__sbh = { cases, tools, panel, study, bkup, openAt, app, startEdit, stopEdit, collect, showMap, get G() { return G; }, tap, go, get ed() { return ed; }, get cur() { return cur; }, open, wordOf, addLesson };
+window.__sbh = { pickedHtml, cases, tools, panel, study, bkup, openAt, app, startEdit, stopEdit, collect, showMap, get G() { return G; }, tap, go, get ed() { return ed; }, get cur() { return cur; }, open, wordOf, addLesson };
 }
